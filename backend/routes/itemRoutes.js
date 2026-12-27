@@ -1,10 +1,14 @@
+
 const express = require("express");
 const Item = require("../models/Item");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Create Lost or Found Item
+// ==================================================
+// 1. CREATE LOST OR FOUND ITEM
+// Requires student authentication
+// ==================================================
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const newItem = new Item({
@@ -28,7 +32,11 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// Update Item Status
+// ==================================================
+// 2. UPDATE ITEM STATUS
+// Requires authentication
+// Allowed status: Active or Resolved
+// ==================================================
 router.patch("/:id/status", authMiddleware, async (req, res) => {
   try {
     const { status } = req.body;
@@ -43,7 +51,7 @@ router.patch("/:id/status", authMiddleware, async (req, res) => {
     const item = await Item.findByIdAndUpdate(
       req.params.id,
       { status },
-      { new: true, runValidators: true },
+      { new: true, runValidators: true }
     );
 
     if (!item) {
@@ -67,12 +75,45 @@ router.patch("/:id/status", authMiddleware, async (req, res) => {
   }
 });
 
-// Get Items Reported by Logged-in Student
+// ==================================================
+// 3. GET LOGGED-IN STUDENT'S ITEMS
+// Supports Lost/Found and Active/Resolved filters
+// ==================================================
 router.get("/my-items", authMiddleware, async (req, res) => {
   try {
-    const items = await Item.find({
+    const filter = {
       reportedBy: req.user.id,
-    }).sort({ createdAt: -1 });
+    };
+
+    // Filter items by type: Lost or Found
+    if (req.query.type) {
+      const type = req.query.type.toLowerCase();
+
+      if (!["lost", "found"].includes(type)) {
+        return res.status(400).json({
+          success: false,
+          message: "Type must be Lost or Found.",
+        });
+      }
+
+      filter.type = type === "lost" ? "Lost" : "Found";
+    }
+
+    // Filter items by status: Active or Resolved
+    if (req.query.status) {
+      const status = req.query.status.toLowerCase();
+
+      if (!["active", "resolved"].includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Status must be Active or Resolved.",
+        });
+      }
+
+      filter.status = status === "active" ? "Active" : "Resolved";
+    }
+
+    const items = await Item.find(filter).sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -88,7 +129,10 @@ router.get("/my-items", authMiddleware, async (req, res) => {
   }
 });
 
-// Get Single Item by ID
+// ==================================================
+// 4. GET SINGLE ITEM BY ID
+// Public API
+// ==================================================
 router.get("/:id", async (req, res) => {
   try {
     const item = await Item.findById(req.params.id);
@@ -113,7 +157,11 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// Get All Items with Optional Filter
+// ==================================================
+// 5. GET ALL ITEMS
+// Supports Lost and Found filter
+// Public API
+// ==================================================
 router.get("/", async (req, res) => {
   try {
     const filter = {};
@@ -147,7 +195,10 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Delete Item by ID
+// ==================================================
+// 6. DELETE ITEM BY ID
+// Requires authentication
+// ==================================================
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const deletedItem = await Item.findByIdAndDelete(req.params.id);
@@ -173,4 +224,5 @@ router.delete("/:id", authMiddleware, async (req, res) => {
   }
 });
 
+// Export item routes
 module.exports = router;
