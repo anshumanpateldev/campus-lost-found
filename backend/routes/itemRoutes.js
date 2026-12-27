@@ -4,13 +4,12 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-    
 // Create Lost or Found Item
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const newItem = new Item({
       ...req.body,
-      reportedBy: req.user.id
+      reportedBy: req.user.id,
     });
 
     const savedItem = await newItem.save();
@@ -20,7 +19,6 @@ router.post("/", authMiddleware, async (req, res) => {
       message: "Item reported successfully!",
       item: savedItem,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -64,6 +62,27 @@ router.patch("/:id/status", authMiddleware, async (req, res) => {
     res.status(400).json({
       success: false,
       message: "Failed to update item status.",
+      error: error.message,
+    });
+  }
+});
+
+// Get Items Reported by Logged-in Student
+router.get("/my-items", authMiddleware, async (req, res) => {
+  try {
+    const items = await Item.find({
+      reportedBy: req.user.id,
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: items.length,
+      items,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch your items.",
       error: error.message,
     });
   }
