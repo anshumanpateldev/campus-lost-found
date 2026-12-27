@@ -1,14 +1,23 @@
+
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+
 const User = require("../models/User");
+const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
 // Student Registration
 router.post("/register", async (req, res) => {
   try {
-    const { fullName, email, enrollmentNumber, department, password } =
-      req.body;
+    const {
+      fullName,
+      email,
+      enrollmentNumber,
+      department,
+      password,
+    } = req.body;
 
     // Check required fields
     if (!fullName || !email || !enrollmentNumber || !department || !password) {
@@ -68,8 +77,6 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// login
-
 // Student Login
 router.post("/login", async (req, res) => {
   try {
@@ -105,10 +112,10 @@ router.post("/login", async (req, res) => {
     }
 
     // Generate JWT Token
-    const token = require("jsonwebtoken").sign(
+    const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" },
+      { expiresIn: "7d" }
     );
 
     res.status(200).json({
@@ -126,6 +133,32 @@ router.post("/login", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Login failed.",
+      error: error.message,
+    });
+  }
+});
+
+// Get Logged-in Student Profile
+router.get("/profile", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile fetched successfully!",
+      user,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch profile.",
       error: error.message,
     });
   }

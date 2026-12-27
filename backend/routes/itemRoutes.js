@@ -1,10 +1,11 @@
 const express = require("express");
 const Item = require("../models/Item");
+const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
 // Create Lost or Found Item
-router.post("/", async (req, res) => {
+router.post("/", authMiddleware, async (req, res) => {
   try {
     const newItem = new Item(req.body);
     const savedItem = await newItem.save();
@@ -24,7 +25,7 @@ router.post("/", async (req, res) => {
 });
 
 // Update Item Status
-router.patch("/:id/status", async (req, res) => {
+router.patch("/:id/status", authMiddleware, async (req, res) => {
   try {
     const { status } = req.body;
 
@@ -122,7 +123,7 @@ router.get("/", async (req, res) => {
 });
 
 // Delete Item by ID
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const deletedItem = await Item.findByIdAndDelete(req.params.id);
 
