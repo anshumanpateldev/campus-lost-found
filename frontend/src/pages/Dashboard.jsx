@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../api";
 
 function Dashboard() {
   // 1. MANAGE DASHBOARD DATA
@@ -30,10 +31,10 @@ function Dashboard() {
 
         const [profileResponse, itemsResponse, receivedResponse, sentResponse] =
           await Promise.all([
-            fetch("http://localhost:5000/api/auth/profile", { headers }),
-            fetch("http://localhost:5000/api/items/my-items", { headers }),
-            fetch("http://localhost:5000/api/claims/received", { headers }),
-            fetch("http://localhost:5000/api/claims/sent", { headers }),
+            fetch(`${API_BASE_URL}/api/auth/profile`, { headers }),
+            fetch(`${API_BASE_URL}/api/items/my-items`, { headers }),
+            fetch(`${API_BASE_URL}/api/claims/received`, { headers }),
+            fetch(`${API_BASE_URL}/api/claims/sent`, { headers }),
           ]);
 
         if (
@@ -87,7 +88,7 @@ function Dashboard() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/items/${claim.item._id}/resolve`,
+        `${API_BASE_URL}/api/items/${claim.item._id}/resolve`,
         {
           method: "PATCH",
           headers: {
@@ -119,7 +120,7 @@ function Dashboard() {
     }
   };
 
-  // 4. ACCEPT OR REJECT CLAIM REQUEST
+  // 5. ACCEPT OR REJECT CLAIM REQUEST
   const handleClaimAction = async (claimId, status) => {
     const token = localStorage.getItem("token");
 
@@ -127,7 +128,7 @@ function Dashboard() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/claims/${claimId}/status`,
+        `${API_BASE_URL}/api/claims/${claimId}/status`,
         {
           method: "PATCH",
           headers: {
@@ -158,27 +159,27 @@ function Dashboard() {
     }
   };
 
-  // 5. CALCULATE DASHBOARD STATISTICS
+  // 6. CALCULATE DASHBOARD STATISTICS
   const activeItems = items.filter((item) => item.status === "Active").length;
 
   const lostItems = items.filter((item) => item.type === "Lost").length;
 
   const foundItems = items.filter((item) => item.type === "Found").length;
 
-  // 6. FILTER STUDENT ITEMS
+  // 7. FILTER STUDENT ITEMS
   const filteredItems = items.filter((item) => {
     return filter === "All" || item.type === filter;
   });
 
-  // 7. HANDLE LOADING
+  // 8. HANDLE LOADING
   if (loading) {
     return <div className="auth-page">Loading Dashboard...</div>;
   }
 
-  // 8. STUDENT DASHBOARD UI
+  // 9. STUDENT DASHBOARD UI
   return (
     <div className="dashboard-page">
-      {/* 9. DASHBOARD HEADER */}
+      {/* 10. DASHBOARD HEADER */}
       <header className="dashboard-header">
         <Link to="/" className="auth-logo">
           <span>LF</span>
@@ -191,7 +192,7 @@ function Dashboard() {
       </header>
 
       <main className="dashboard-container">
-        {/* 10. WELCOME SECTION */}
+        {/* 11. WELCOME SECTION */}
         <section className="dashboard-welcome">
           <div>
             <h1>Welcome, {user?.fullName}!</h1>
@@ -203,7 +204,7 @@ function Dashboard() {
           </Link>
         </section>
 
-        {/* 11. STUDENT PROFILE */}
+        {/* 12. STUDENT PROFILE */}
         <section className="dashboard-profile">
           <h2>Student Information</h2>
 
@@ -223,7 +224,7 @@ function Dashboard() {
           </div>
         </section>
 
-        {/* 12. REPORT STATISTICS */}
+        {/* 13. REPORT STATISTICS */}
         <section className="dashboard-stats">
           <div className="dashboard-stat-card">
             <h3>Total Reports</h3>
@@ -246,7 +247,7 @@ function Dashboard() {
           </div>
         </section>
 
-        {/* 13. MY REPORTED ITEMS */}
+        {/* 14. MY REPORTED ITEMS */}
         <section className="dashboard-items">
           <div className="dashboard-items-heading">
             <div>
@@ -257,7 +258,7 @@ function Dashboard() {
             <Link to="/items">Browse All Items →</Link>
           </div>
 
-          {/* 14. ITEM TYPE FILTER */}
+          {/* 15. ITEM TYPE FILTER */}
           <div className="dashboard-filters">
             {["All", "Lost", "Found"].map((type) => (
               <button
@@ -270,7 +271,7 @@ function Dashboard() {
             ))}
           </div>
 
-          {/* 15. DISPLAY REPORTED ITEMS */}
+          {/* 16. DISPLAY REPORTED ITEMS */}
           {filteredItems.length === 0 ? (
             <div className="dashboard-empty">
               <h3>No items found</h3>
@@ -321,7 +322,7 @@ function Dashboard() {
           )}
         </section>
 
-        {/* 16. RECEIVED CLAIM REQUESTS */}
+        {/* 17. RECEIVED CLAIM REQUESTS */}
         <section className="dashboard-claims">
           <div className="dashboard-claims-heading">
             <div>
@@ -372,7 +373,7 @@ function Dashboard() {
                     </span>
                   </div>
 
-                  {/* 1. ACCEPT AND REJECT PENDING REQUESTS */}
+                  {/* 18. ACCEPT AND REJECT PENDING REQUESTS */}
                   {claim.status === "Pending" && (
                     <div className="dashboard-claim-actions">
                       <button
@@ -395,7 +396,7 @@ function Dashboard() {
                     </div>
                   )}
 
-                  {/* 2. MARK ACCEPTED ITEM AS RESOLVED */}
+                  {/* 19. MARK ACCEPTED ITEM AS RESOLVED */}
                   {claim.status === "Accepted" &&
                     claim.item?.status === "Active" && (
                       <div className="dashboard-claim-actions">
@@ -420,7 +421,7 @@ function Dashboard() {
           )}
         </section>
 
-        {/* 17. MY SENT CLAIM REQUESTS */}
+        {/* 20. MY SENT CLAIM REQUESTS */}
         <section className="dashboard-claims">
           <div className="dashboard-claims-heading">
             <div>

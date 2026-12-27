@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../api';
 
 function Register() {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ function Register() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Handle Form Input Changes
+  // 1. HANDLE FORM INPUT CHANGES
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -25,7 +26,7 @@ function Register() {
     });
   };
 
-  // Handle Student Registration
+  // 2. HANDLE STUDENT REGISTRATION
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage('');
@@ -39,7 +40,7 @@ function Register() {
 
     try {
       const response = await fetch(
-        'http://localhost:5000/api/auth/register',
+        `${API_BASE_URL}/api/auth/register`,
         {
           method: 'POST',
           headers: {
@@ -71,9 +72,9 @@ function Register() {
     }
   };
 
+  // 3. REGISTRATION PAGE UI
   return (
     <div className="auth-page">
-
       <div className="auth-card">
 
         <Link to="/" className="auth-logo">
@@ -184,8 +185,7 @@ function Register() {
         </form>
 
         <p className="auth-switch">
-          Already have an account?
-          {' '}
+          Already have an account?{' '}
           <Link to="/login">Login</Link>
         </p>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../api";
 
 function ItemDetails() {
   // 1. MANAGE ITEM DETAILS
@@ -19,7 +20,7 @@ function ItemDetails() {
   useEffect(() => {
     const fetchItem = async () => {
       try {
-        const response = await fetch(`http://localhost:5000/api/items/${id}`);
+        const response = await fetch(`${API_BASE_URL}/api/items/${id}`);
 
         const data = await response.json();
 
@@ -70,7 +71,7 @@ function ItemDetails() {
     setRequestFeedback("");
 
     try {
-      const response = await fetch("http://localhost:5000/api/claims", {
+      const response = await fetch(`${API_BASE_URL}/api/claims`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -207,7 +208,6 @@ function ItemDetails() {
 
                 <div>
                   <h3>{item.reportedBy?.fullName || "Student"}</h3>
-
                   <p>
                     {item.reportedBy?.department || "Department not available"}
                   </p>
@@ -265,13 +265,12 @@ function ItemDetails() {
               </div>
             )}
 
-            {/* 13. CLAIM OR FOUND RESPONSE OPTION */}
+            {/* 14. CLAIM OR FOUND RESPONSE OPTION */}
             {item.status === "Active" && !isOwner && (
               <div className="claim-form-section">
                 {isLoggedIn ? (
                   <>
                     <h2>{requestHeading}</h2>
-
                     <p>{requestDescription}</p>
 
                     <form onSubmit={handleRequestSubmit}>
@@ -292,7 +291,6 @@ function ItemDetails() {
                 ) : (
                   <>
                     <h2>{requestHeading}</h2>
-
                     <p>
                       Please login to contact the student who reported this
                       item.
@@ -310,7 +308,7 @@ function ItemDetails() {
               </div>
             )}
 
-            {/* 14. ITEM OWNER MESSAGE */}
+            {/* 15. ITEM OWNER MESSAGE */}
             {isOwner && (
               <p className="claim-owner-message">
                 This item was reported by your account.

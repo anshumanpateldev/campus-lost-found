@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../api';
 
 function ReportItem() {
   // 1. MANAGE REPORT FORM DATA
@@ -57,7 +58,7 @@ function ReportItem() {
         imageData.append('image', image);
 
         const uploadResponse = await fetch(
-          'http://localhost:5000/api/upload',
+          `${API_BASE_URL}/api/upload`,
           {
             method: 'POST',
             body: imageData
@@ -75,7 +76,7 @@ function ReportItem() {
 
       // 7. SAVE ITEM DETAILS IN MONGODB
       const response = await fetch(
-        'http://localhost:5000/api/items',
+        `${API_BASE_URL}/api/items`,
         {
           method: 'POST',
           headers: {

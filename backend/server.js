@@ -11,25 +11,31 @@ const claimRoutes = require('./routes/claimRoutes');
 
 const app = express();
 
-// Middleware
+// 1. CORS CONFIGURATION
+const allowedOrigins = [
+  'http://localhost:5173',
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
-  origin: 'http://localhost:5173'
+  origin: allowedOrigins
 }));
 
+// 2. BODY PARSER MIDDLEWARE
 app.use(express.json());
 
-// API Routes
+// 3. API ROUTES
 app.use('/api/upload', uploadRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/claims', claimRoutes);
 
-// Home Route
+// 4. HOME ROUTE
 app.get('/', (req, res) => {
   res.send('Campus Lost & Found API is running!');
 });
 
-// Health Check Route
+// 5. HEALTH CHECK ROUTE
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
@@ -37,7 +43,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Start Server
+// 6. START SERVER
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {

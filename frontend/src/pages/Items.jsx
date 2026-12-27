@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { API_BASE_URL } from "../api";
 
 function Items() {
   // 1. MANAGE ITEMS AND FILTER STATE
@@ -9,7 +11,7 @@ function Items() {
   const initialFilter = searchParams.get("type");
 
   const [filter, setFilter] = useState(
-    ["Lost", "Found"].includes(initialFilter) ? initialFilter : "All",
+    ["Lost", "Found"].includes(initialFilter) ? initialFilter : "All"
   );
 
   const [loading, setLoading] = useState(true);
@@ -24,7 +26,9 @@ function Items() {
       try {
         const query = filter === "All" ? "" : `?type=${filter}`;
 
-        const response = await fetch(`http://localhost:5000/api/items${query}`);
+        const response = await fetch(
+          `${API_BASE_URL}/api/items${query}`
+        );
 
         const data = await response.json();
 
@@ -111,7 +115,10 @@ function Items() {
                   <p>{item.category}</p>
                   <p>Location: {item.location}</p>
 
-                  <Link to={`/item/${item._id}`} className="item-details-link">
+                  <Link
+                    to={`/item/${item._id}`}
+                    className="item-details-link"
+                  >
                     View Details →
                   </Link>
                 </div>
