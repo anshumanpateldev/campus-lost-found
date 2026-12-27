@@ -4,10 +4,15 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+    
 // Create Lost or Found Item
 router.post("/", authMiddleware, async (req, res) => {
   try {
-    const newItem = new Item(req.body);
+    const newItem = new Item({
+      ...req.body,
+      reportedBy: req.user.id
+    });
+
     const savedItem = await newItem.save();
 
     res.status(201).json({
@@ -15,6 +20,7 @@ router.post("/", authMiddleware, async (req, res) => {
       message: "Item reported successfully!",
       item: savedItem,
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
