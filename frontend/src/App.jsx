@@ -1,60 +1,126 @@
+import { useState } from "react";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 
-import './App.css'
+import "./App.css";
+
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import ReportItem from "./pages/ReportItem";
+import Items from "./pages/Items";
+import ItemDetails from "./pages/ItemDetails";
+
+// ==================================================
+// 1. HOMEPAGE SAMPLE ITEMS
+// Temporary data for homepage preview
+// ==================================================
 
 const items = [
   {
     id: 1,
-    name: 'Black Backpack',
-    category: 'Bags',
-    location: 'Central Library',
-    date: '26 Dec 2026',
-    type: 'Lost',
-    icon: '🎒',
+    name: "Black Backpack",
+    category: "Bags",
+    location: "Central Library",
+    date: "26 Dec 2026",
+    type: "Lost",
+    icon: "🎒",
   },
   {
     id: 2,
-    name: 'Student ID Card',
-    category: 'Documents',
-    location: 'Computer Lab',
-    date: '25 Dec 2026',
-    type: 'Found',
-    icon: '🪪',
+    name: "Student ID Card",
+    category: "Documents",
+    location: "Computer Lab",
+    date: "25 Dec 2026",
+    type: "Found",
+    icon: "🪪",
   },
   {
     id: 3,
-    name: 'Wireless Earbuds',
-    category: 'Electronics',
-    location: 'College Canteen',
-    date: '24 Dec 2026',
-    type: 'Lost',
-    icon: '🎧',
+    name: "Wireless Earbuds",
+    category: "Electronics",
+    location: "College Canteen",
+    date: "24 Dec 2026",
+    type: "Lost",
+    icon: "🎧",
   },
-]
+];
 
-function App() {
+// ==================================================
+// 2. HOMEPAGE COMPONENT
+// ==================================================
+
+function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close mobile navigation after selecting a link
+  const closeMenu = () => {
+    setMenuOpen(false);
+  };
+
   return (
     <div className="app">
-
-      {/* Navbar */}
+      {/* 3. RESPONSIVE NAVIGATION BAR */}
       <nav className="navbar">
-        <a href="#" className="logo">
-          <span>LF</span> CampusFind
-        </a>
+        {/* BRAND LOGO */}
 
-        <div className="nav-links">
-          <a href="#">Home</a>
-          <a href="#items">Lost Items</a>
-          <a href="#items">Found Items</a>
-          <a href="#how">How It Works</a>
-        </div>
+        <Link to="/" className="logo" onClick={closeMenu}>
+          <img
+            src="/campusfind-logo.png"
+            alt="CampusFind"
+            className="navbar-logo-image"
+          />
+          <span className="navbar-brand-name">CampusFind</span>
+        </Link>
 
-        <div className="nav-actions">
-          <button className="login-btn">Login</button>
-          <button className="nav-register">Register</button>
+        {/* MOBILE MENU BUTTON */}
+        <button
+          className="mobile-menu-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
+
+        {/* NAVIGATION LINKS */}
+        <div className={`nav-menu ${menuOpen ? "nav-menu-open" : ""}`}>
+          <div className="nav-links">
+            <Link to="/" onClick={closeMenu}>
+              Home
+            </Link>
+
+            <Link to="/items?type=Lost" onClick={closeMenu}>
+              Lost Items
+            </Link>
+
+            <Link to="/items?type=Found" onClick={closeMenu}>
+              Found Items
+            </Link>
+
+            <Link to="/items" onClick={closeMenu}>
+              Browse All
+            </Link>
+
+            <a href="#how" onClick={closeMenu}>
+              How It Works
+            </a>
+          </div>
+
+          {/* NAVIGATION ACTIONS */}
+          <div className="nav-actions">
+            <Link to="/login" className="login-btn" onClick={closeMenu}>
+              Login
+            </Link>
+
+            <Link to="/register" className="nav-register" onClick={closeMenu}>
+              Get Started
+            </Link>
+          </div>
         </div>
       </nav>
 
-      {/* Hero Section */}
+      {/* 4. HERO SECTION */}
       <section className="hero">
         <div className="hero-content">
           <span className="hero-tag">BUIT BHOPAL • CAMPUS COMMUNITY</span>
@@ -66,17 +132,18 @@ function App() {
           </h1>
 
           <p>
-            A smarter way to report lost belongings and discover
-            found items within your college campus.
+            A smarter way to report lost belongings and discover found items
+            within your college campus.
           </p>
 
           <div className="hero-buttons">
-            <a href="#items" className="primary-btn">
+            <Link to="/items" className="primary-btn">
               Browse Items →
-            </a>
-            <a href="#items" className="secondary-btn">
+            </Link>
+
+            <Link to="/report-item" className="secondary-btn">
               Report an Item
-            </a>
+            </Link>
           </div>
 
           <div className="hero-note">
@@ -84,55 +151,73 @@ function App() {
           </div>
         </div>
 
+        {/* HERO VISUAL */}
         <div className="hero-visual">
           <div className="visual-card">
             <div className="visual-icon">🎒</div>
+
             <h3>Lost & Found</h3>
+
             <p>Everything in one place.</p>
+
             <div className="visual-status">
-              <span></span> Campus Community
+              <span></span>
+              Campus Community
             </div>
           </div>
+
           <div className="floating-icon icon-one">🔑</div>
           <div className="floating-icon icon-two">📱</div>
         </div>
       </section>
 
-      {/* Categories */}
+      {/* 5. CATEGORIES SECTION */}
       <section className="categories" id="items">
         <div className="section-heading">
           <div>
             <span className="small-heading">EXPLORE</span>
             <h2>Find What You're Looking For</h2>
           </div>
+
           <p>Browse campus item reports.</p>
         </div>
 
         <div className="category-grid">
+          {/* LOST CATEGORY */}
           <div className="category-card lost-card">
             <div className="category-icon">🔍</div>
+
             <h3>Lost Something?</h3>
+
             <p>Check items reported missing by students.</p>
-            <a href="#recent">Explore Lost Items →</a>
+
+            <Link to="/items?type=Lost">Explore Lost Items →</Link>
           </div>
 
+          {/* FOUND CATEGORY */}
           <div className="category-card found-card">
             <div className="category-icon">🤝</div>
+
             <h3>Found Something?</h3>
+
             <p>Discover belongings reported as found.</p>
-            <a href="#recent">Explore Found Items →</a>
+
+            <Link to="/items?type=Found">Explore Found Items →</Link>
           </div>
         </div>
       </section>
 
-      {/* Recent Items */}
+      {/* 6. RECENT ITEMS SECTION */}
       <section className="recent-section" id="recent">
         <div className="section-heading">
           <div>
             <span className="small-heading">LATEST UPDATES</span>
             <h2>Recent Item Reports</h2>
           </div>
-          <a href="#items" className="view-all">View All →</a>
+
+          <Link to="/items" className="view-all">
+            View All →
+          </Link>
         </div>
 
         <div className="items-grid">
@@ -140,6 +225,7 @@ function App() {
             <div className="item-card" key={item.id}>
               <div className="item-image">
                 <span>{item.icon}</span>
+
                 <span className={`item-badge ${item.type.toLowerCase()}`}>
                   {item.type}
                 </span>
@@ -147,11 +233,20 @@ function App() {
 
               <div className="item-info">
                 <span className="item-category">{item.category}</span>
+
                 <h3>{item.name}</h3>
+
                 <p>📍 {item.location}</p>
+
                 <div className="item-footer">
                   <span>{item.date}</span>
-                  <span className="details-link">Details →</span>
+
+                  <Link
+                    to={`/items?type=${item.type}`}
+                    className="details-link"
+                  >
+                    Details →
+                  </Link>
                 </div>
               </div>
             </div>
@@ -159,9 +254,10 @@ function App() {
         </div>
       </section>
 
-      {/* How it works */}
+      {/* 7. HOW IT WORKS SECTION */}
       <section className="how-section" id="how">
         <span className="small-heading">SIMPLE PROCESS</span>
+
         <h2>How It Works</h2>
 
         <div className="steps-grid">
@@ -185,15 +281,45 @@ function App() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* 8. FOOTER */}
       <footer>
         <div className="footer-logo">CampusFind</div>
         <p>Making campus lost and found simple.</p>
-        <span>© 2026 Campus Lost & Found Portal | BUIT Bhopal</span>
-      </footer>
 
+        <span>© 2026 Campus Lost & Found Portal | BUIT Bhopal</span>
+
+        <p className="developer-credit">
+          Developed by <strong>ANSHUMAN PATEL</strong>
+        </p>
+      </footer>
     </div>
-  )
+  );
 }
 
-export default App
+// ==================================================
+// 9. MAIN APPLICATION ROUTING
+// ==================================================
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+
+        <Route path="/login" element={<Login />} />
+
+        <Route path="/register" element={<Register />} />
+
+        <Route path="/dashboard" element={<Dashboard />} />
+
+        <Route path="/report-item" element={<ReportItem />} />
+
+        <Route path="/items" element={<Items />} />
+
+        <Route path="/item/:id" element={<ItemDetails />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;

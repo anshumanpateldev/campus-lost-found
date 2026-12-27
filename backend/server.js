@@ -7,6 +7,7 @@ const connectDB = require('./config/db');
 const uploadRoutes = require('./routes/uploadRoutes');
 const itemRoutes = require('./routes/itemRoutes');
 const authRoutes = require('./routes/authRoutes');
+const claimRoutes = require('./routes/claimRoutes');
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use(express.json());
 app.use('/api/upload', uploadRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/claims', claimRoutes);
 
 // Home Route
 app.get('/', (req, res) => {

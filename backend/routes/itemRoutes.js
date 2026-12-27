@@ -2,6 +2,7 @@
 const express = require("express");
 const Item = require("../models/Item");
 const authMiddleware = require("../middleware/authMiddleware");
+const Claim = require('../models/Claim');
 
 const router = express.Router();
 
@@ -32,27 +33,26 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// ==================================================
-// 2. UPDATE ITEM STATUS
-// Requires authentication
-// Allowed status: Active or Resolved
-// ==================================================
-router.patch("/:id/status", authMiddleware, async (req, res) => {
-  try {
-    const { status } = req.body;
 
-    if (!["Active", "Resolved"].includes(status)) {
+
+ // ==================================================
+ // 2. RESOLVE ITEM
+ // Requires an accepted claim or found response
+ // Only item owner can resolve the item
+ // ==================================================
+
+router.patch("/:id/resolve", authMiddleware, async (req, res) => {
+  try {
+    const { requestId, note = "" } = req.body;
+
+    if (!requestId) {
       return res.status(400).json({
         success: false,
-        message: "Status must be Active or Resolved.",
+        message: "Accepted request ID is required.",
       });
     }
 
-    const item = await Item.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true, runValidators: true }
-    );
+    const item = await Item.findById(req.params.id);
 
     if (!item) {
       return res.status(404).json({
@@ -61,15 +61,68 @@ router.patch("/:id/status", authMiddleware, async (req, res) => {
       });
     }
 
+    // Verify original item owner
+    if (item.reportedBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the item owner can resolve it.",
+      });
+    }
+
+    if (item.status !== "Active") {
+      return res.status(400).json({
+        success: false,
+        message: "This item is already resolved.",
+      });
+    }
+
+    // Find an accepted request for this item
+    const acceptedRequest = await Claim.findOne({
+      _id: requestId,
+      item: item._id,
+      itemOwner: req.user.id,
+      status: "Accepted",
+      requestType: item.type === "Found"
+        ? "Claim"
+        : "FoundResponse",
+    });
+
+    if (!acceptedRequest) {
+      return res.status(400).json({
+        success: false,
+        message: "No matching accepted request found.",
+      });
+    }
+
+    // Determine registered students involved in handover
+    if (item.type === "Found") {
+      item.resolutionDetails.foundBy = item.reportedBy;
+      item.resolutionDetails.returnedTo = acceptedRequest.requestedBy;
+    } else {
+      item.resolutionDetails.foundBy = acceptedRequest.requestedBy;
+      item.resolutionDetails.returnedTo = item.reportedBy;
+    }
+
+    item.resolutionDetails.resolvedAt = new Date();
+    item.resolutionDetails.note = note.trim();
+    item.status = "Resolved";
+
+    await item.save();
+
+    const resolvedItem = await Item.findById(item._id)
+      .populate("resolutionDetails.foundBy", "fullName department")
+      .populate("resolutionDetails.returnedTo", "fullName department");
+
     res.status(200).json({
       success: true,
-      message: "Item status updated successfully!",
-      item,
+      message: "Item resolved successfully!",
+      item: resolvedItem,
     });
+
   } catch (error) {
-    res.status(400).json({
+    res.status(500).json({
       success: false,
-      message: "Failed to update item status.",
+      message: "Failed to resolve item.",
       error: error.message,
     });
   }
@@ -130,12 +183,22 @@ router.get("/my-items", authMiddleware, async (req, res) => {
 });
 
 // ==================================================
-// 4. GET SINGLE ITEM BY ID
+// 4. GET SINGLE ITEM WITH REPORTER AND RESOLUTION DETAILS
 // Public API
 // ==================================================
+
 router.get("/:id", async (req, res) => {
   try {
-    const item = await Item.findById(req.params.id);
+    const item = await Item.findById(req.params.id)
+      .populate("reportedBy", "fullName department")
+      .populate(
+        "resolutionDetails.foundBy",
+        "fullName department"
+      )
+      .populate(
+        "resolutionDetails.returnedTo",
+        "fullName department"
+      );
 
     if (!item) {
       return res.status(404).json({
@@ -148,6 +211,7 @@ router.get("/:id", async (req, res) => {
       success: true,
       item,
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
