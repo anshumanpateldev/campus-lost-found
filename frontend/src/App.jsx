@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import ReportItem from "./pages/ReportItem";
 import Items from "./pages/Items";
 import ItemDetails from "./pages/ItemDetails";
+import ForgotPassword from "./pages/ForgotPassword";
 
 // ==================================================
 // 1. HOMEPAGE SAMPLE ITEMS
@@ -317,6 +318,8 @@ function App() {
         <Route path="/items" element={<Items />} />
 
         <Route path="/item/:id" element={<ItemDetails />} />
+        
+        <Route path="/forgot-password" element={<ForgotPassword />} />
       </Routes>
     </BrowserRouter>
   );
