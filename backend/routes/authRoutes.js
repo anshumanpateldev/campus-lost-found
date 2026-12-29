@@ -18,7 +18,18 @@ const generateOTP = () =>
 const hashOTP = (otp) =>
   crypto.createHash("sha256").update(otp).digest("hex");
 
-// SEND REGISTRATION OTP
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+// ==================================================
+// 1. SEND REGISTRATION OTP
+// ==================================================
+
 router.post("/register/send-otp", async (req, res) => {
   try {
     const {
@@ -67,8 +78,10 @@ router.post("/register/send-otp", async (req, res) => {
       ]
     });
 
-    if (existingOTP &&
-        Date.now() - existingOTP.lastSentAt.getTime() < 60000) {
+    if (
+      existingOTP &&
+      Date.now() - existingOTP.lastSentAt.getTime() < 60000
+    ) {
       return res.status(429).json({
         success: false,
         message: "Please wait 60 seconds before requesting another OTP."
@@ -136,7 +149,10 @@ router.post("/register/send-otp", async (req, res) => {
   }
 });
 
-// VERIFY OTP AND CREATE ACCOUNT
+// ==================================================
+// 2. VERIFY OTP, CREATE ACCOUNT AND SEND WELCOME EMAIL
+// ==================================================
+
 router.post("/register/verify-otp", async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -225,6 +241,60 @@ router.post("/register/verify-otp", async (req, res) => {
 
     await EmailOTP.deleteOne({ _id: pending._id });
 
+    // Send welcome email after successful account creation
+    try {
+      const studentName = escapeHtml(savedUser.fullName);
+
+      await sendEmail({
+        to: savedUser.email,
+        subject: "Welcome to CampusFind!",
+        textContent: `Hello ${savedUser.fullName},\n\nWelcome to CampusFind!\n\nYour account has been successfully created. We're glad to have you on CampusFind.\n\nNow you can report lost and found items, connect with other students, and help reunite people with their belongings.\n\nThank you for joining CampusFind!\n\nTeam CampusFind`,
+        htmlContent: `
+          <div style="
+            font-family:Arial,sans-serif;
+            max-width:600px;
+            margin:auto;
+            padding:24px;
+            color:#172b4d;
+            line-height:1.6;
+          ">
+            <h2 style="color:#176b87">
+              Welcome to CampusFind!
+            </h2>
+
+            <p>Hello ${studentName},</p>
+
+            <p>
+              Welcome to CampusFind!
+            </p>
+
+            <p>
+              Your account has been successfully created.
+              We're glad to have you on CampusFind.
+            </p>
+
+            <p>
+              Now you can report lost and found items,
+              connect with other students, and help reunite
+              people with their belongings.
+            </p>
+
+            <p>
+              Thank you for joining CampusFind!
+            </p>
+
+            <p>
+              <strong>Team CampusFind</strong>
+            </p>
+          </div>
+        `
+      });
+
+    } catch (emailError) {
+      // Account remains created even if welcome email fails
+      console.error("Welcome Email Error:", emailError.message);
+    }
+
     return res.status(201).json({
       success: true,
       message: "Email verified and registration successful!",
@@ -247,7 +317,10 @@ router.post("/register/verify-otp", async (req, res) => {
   }
 });
 
-// STUDENT LOGIN (NO OTP)
+// ==================================================
+// 3. STUDENT LOGIN (NO OTP)
+// ==================================================
+
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -304,8 +377,9 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// FORGOT PASSWORD - EMAIL OTP VERIFICATION AND PASSWORD RESET
-
+// ==================================================
+// 4. FORGOT PASSWORD - EMAIL OTP
+// ==================================================
 
 const generateResetOTP = () =>
   crypto.randomInt(100000, 1000000).toString();
@@ -329,7 +403,6 @@ router.post("/forgot-password/send-otp", async (req, res) => {
 
     const user = await User.findOne({ email: normalizedEmail });
 
-    // Generic response prevents revealing whether an account exists.
     if (!user) {
       return res.status(200).json({
         success: true,
@@ -399,7 +472,10 @@ router.post("/forgot-password/send-otp", async (req, res) => {
   }
 });
 
-// VERIFY OTP AND RESET PASSWORD
+// ==================================================
+// 5. VERIFY OTP AND RESET PASSWORD
+// ==================================================
+
 router.post("/forgot-password/reset", async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
@@ -496,8 +572,10 @@ router.post("/forgot-password/reset", async (req, res) => {
   }
 });
 
+// ==================================================
+// 6. GET PROFILE
+// ==================================================
 
-// GET PROFILE
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("-password");

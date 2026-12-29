@@ -2,14 +2,24 @@
 const express = require("express");
 const Item = require("../models/Item");
 const authMiddleware = require("../middleware/authMiddleware");
-const Claim = require('../models/Claim');
+const Claim = require("../models/Claim");
+const User = require("../models/User");
+const sendEmail = require("../services/emailService");
 
 const router = express.Router();
 
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
 // ==================================================
 // 1. CREATE LOST OR FOUND ITEM
-// Requires student authentication
 // ==================================================
+
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const newItem = new Item({
@@ -33,13 +43,9 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-
-
- // ==================================================
- // 2. RESOLVE ITEM
- // Requires an accepted claim or found response
- // Only item owner can resolve the item
- // ==================================================
+// ==================================================
+// 2. RESOLVE ITEM + FINAL EMAIL TO BOTH STUDENTS
+// ==================================================
 
 router.patch("/:id/resolve", authMiddleware, async (req, res) => {
   try {
@@ -61,7 +67,6 @@ router.patch("/:id/resolve", authMiddleware, async (req, res) => {
       });
     }
 
-    // Verify original item owner
     if (item.reportedBy.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
@@ -76,7 +81,6 @@ router.patch("/:id/resolve", authMiddleware, async (req, res) => {
       });
     }
 
-    // Find an accepted request for this item
     const acceptedRequest = await Claim.findOne({
       _id: requestId,
       item: item._id,
@@ -94,7 +98,6 @@ router.patch("/:id/resolve", authMiddleware, async (req, res) => {
       });
     }
 
-    // Determine registered students involved in handover
     if (item.type === "Found") {
       item.resolutionDetails.foundBy = item.reportedBy;
       item.resolutionDetails.returnedTo = acceptedRequest.requestedBy;
@@ -104,10 +107,101 @@ router.patch("/:id/resolve", authMiddleware, async (req, res) => {
     }
 
     item.resolutionDetails.resolvedAt = new Date();
-    item.resolutionDetails.note = note.trim();
+    item.resolutionDetails.note =
+      typeof note === "string" ? note.trim() : "";
+
     item.status = "Resolved";
 
     await item.save();
+
+    // Send final email to both students
+    try {
+      const [owner, requester] = await Promise.all([
+        User.findById(item.reportedBy),
+        User.findById(acceptedRequest.requestedBy),
+      ]);
+
+      if (owner?.email && requester?.email) {
+        const itemTitle = escapeHtml(item.title);
+        const ownerName = escapeHtml(owner.fullName);
+        const requesterName = escapeHtml(requester.fullName);
+        const handoverNote = escapeHtml(
+          item.resolutionDetails.note || "Item successfully handed over."
+        );
+
+        const htmlContent = `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#172b4d;line-height:1.6">
+            <h2 style="color:#176b87">Item Successfully Resolved - CampusFind</h2>
+            <p>Hello,</p>
+            <p>We are happy to inform you that the following item has been successfully returned and marked as resolved on CampusFind.</p>
+
+            <h3>Item Details</h3>
+            <p><strong>Item:</strong> ${itemTitle}</p>
+            <p><strong>Type:</strong> ${escapeHtml(item.type)}</p>
+            <p><strong>Category:</strong> ${escapeHtml(item.category)}</p>
+            <p><strong>Location:</strong> ${escapeHtml(item.location)}</p>
+            <p><strong>Item Date:</strong> ${item.itemDate ? new Date(item.itemDate).toLocaleDateString("en-IN") : "Not specified"}</p>
+
+            <h3>Students Involved</h3>
+            <p><strong>Original Reporter:</strong> ${ownerName}</p>
+            <p><strong>Other Student:</strong> ${requesterName}</p>
+
+            <h3>Handover Message</h3>
+            <div style="background:#eff6fa;padding:16px;border-radius:8px;white-space:pre-wrap">
+              ${handoverNote}
+            </div>
+
+            <p><strong>Status:</strong> Resolved</p>
+            <p>Thank you for using CampusFind.</p>
+          </div>
+        `;
+
+        const textContent = `
+Item Successfully Resolved - CampusFind
+
+The following item has been successfully returned and marked as resolved.
+
+Item: ${item.title}
+Type: ${item.type}
+Category: ${item.category}
+Location: ${item.location}
+
+Original Reporter: ${owner.fullName}
+Other Student: ${requester.fullName}
+
+Handover Message:
+${item.resolutionDetails.note || "Item successfully handed over."}
+
+Status: Resolved
+
+Thank you for using CampusFind.
+        `;
+
+        // Send independently so one failure does not prevent the other
+        const emailResults = await Promise.allSettled([
+          sendEmail({
+            to: owner.email,
+            subject: `Item Resolved - ${item.title}`,
+            htmlContent,
+            textContent,
+          }),
+          sendEmail({
+            to: requester.email,
+            subject: `Item Resolved - ${item.title}`,
+            htmlContent,
+            textContent,
+          }),
+        ]);
+
+        emailResults.forEach((result) => {
+          if (result.status === "rejected") {
+            console.error("Final resolution email failed:", result.reason.message);
+          }
+        });
+      }
+    } catch (emailError) {
+      console.error("Final resolution email error:", emailError.message);
+    }
 
     const resolvedItem = await Item.findById(item._id)
       .populate("resolutionDetails.foundBy", "fullName department")
@@ -130,15 +224,14 @@ router.patch("/:id/resolve", authMiddleware, async (req, res) => {
 
 // ==================================================
 // 3. GET LOGGED-IN STUDENT'S ITEMS
-// Supports Lost/Found and Active/Resolved filters
 // ==================================================
+
 router.get("/my-items", authMiddleware, async (req, res) => {
   try {
     const filter = {
       reportedBy: req.user.id,
     };
 
-    // Filter items by type: Lost or Found
     if (req.query.type) {
       const type = req.query.type.toLowerCase();
 
@@ -152,7 +245,6 @@ router.get("/my-items", authMiddleware, async (req, res) => {
       filter.type = type === "lost" ? "Lost" : "Found";
     }
 
-    // Filter items by status: Active or Resolved
     if (req.query.status) {
       const status = req.query.status.toLowerCase();
 
@@ -183,22 +275,15 @@ router.get("/my-items", authMiddleware, async (req, res) => {
 });
 
 // ==================================================
-// 4. GET SINGLE ITEM WITH REPORTER AND RESOLUTION DETAILS
-// Public API
+// 4. GET SINGLE ITEM
 // ==================================================
 
 router.get("/:id", async (req, res) => {
   try {
     const item = await Item.findById(req.params.id)
       .populate("reportedBy", "fullName department")
-      .populate(
-        "resolutionDetails.foundBy",
-        "fullName department"
-      )
-      .populate(
-        "resolutionDetails.returnedTo",
-        "fullName department"
-      );
+      .populate("resolutionDetails.foundBy", "fullName department")
+      .populate("resolutionDetails.returnedTo", "fullName department");
 
     if (!item) {
       return res.status(404).json({
@@ -223,9 +308,8 @@ router.get("/:id", async (req, res) => {
 
 // ==================================================
 // 5. GET ALL ITEMS
-// Supports Lost and Found filter
-// Public API
 // ==================================================
+
 router.get("/", async (req, res) => {
   try {
     const filter = {};
@@ -261,8 +345,8 @@ router.get("/", async (req, res) => {
 
 // ==================================================
 // 6. DELETE ITEM BY ID
-// Requires authentication
 // ==================================================
+
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const deletedItem = await Item.findByIdAndDelete(req.params.id);
@@ -288,5 +372,4 @@ router.delete("/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// Export item routes
 module.exports = router;

@@ -1,9 +1,9 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../api";
 
 function Dashboard() {
-  // 1. MANAGE DASHBOARD DATA
   const [user, setUser] = useState(null);
   const [items, setItems] = useState([]);
   const [receivedClaims, setReceivedClaims] = useState([]);
@@ -11,10 +11,12 @@ function Dashboard() {
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [claimActionLoading, setClaimActionLoading] = useState("");
+  const [actionModal, setActionModal] = useState(null);
+  const [actionMessage, setActionMessage] = useState("");
 
   const navigate = useNavigate();
 
-  // 2. FETCH STUDENT PROFILE, ITEMS AND CLAIM REQUESTS
+  // FETCH DASHBOARD DATA
   useEffect(() => {
     const fetchDashboardData = async () => {
       const token = localStorage.getItem("token");
@@ -29,13 +31,17 @@ function Dashboard() {
           Authorization: `Bearer ${token}`,
         };
 
-        const [profileResponse, itemsResponse, receivedResponse, sentResponse] =
-          await Promise.all([
-            fetch(`${API_BASE_URL}/api/auth/profile`, { headers }),
-            fetch(`${API_BASE_URL}/api/items/my-items`, { headers }),
-            fetch(`${API_BASE_URL}/api/claims/received`, { headers }),
-            fetch(`${API_BASE_URL}/api/claims/sent`, { headers }),
-          ]);
+        const [
+          profileResponse,
+          itemsResponse,
+          receivedResponse,
+          sentResponse,
+        ] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/auth/profile`, { headers }),
+          fetch(`${API_BASE_URL}/api/items/my-items`, { headers }),
+          fetch(`${API_BASE_URL}/api/claims/received`, { headers }),
+          fetch(`${API_BASE_URL}/api/claims/sent`, { headers }),
+        ]);
 
         if (
           !profileResponse.ok ||
@@ -68,14 +74,99 @@ function Dashboard() {
     fetchDashboardData();
   }, [navigate]);
 
-  // 3. HANDLE STUDENT LOGOUT
+  // LOGOUT
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     navigate("/login");
   };
 
-  // 4. MARK ITEM AS RESOLVED
+  // OPEN ACCEPT / REJECT MESSAGE MODAL
+  const openActionModal = (claimId, status) => {
+    setActionModal({ claimId, status });
+    setActionMessage("");
+  };
+
+  // CLOSE MODAL
+  const closeActionModal = () => {
+    if (claimActionLoading) return;
+
+    setActionModal(null);
+    setActionMessage("");
+  };
+
+  // SUBMIT ACCEPT / REJECT WITH MESSAGE
+  const handleClaimAction = async () => {
+    if (!actionModal) return;
+
+    if (!actionMessage.trim()) {
+      alert("Please enter your message.");
+      return;
+    }
+
+    const { claimId, status } = actionModal;
+    const token = localStorage.getItem("token");
+
+    setClaimActionLoading(claimId);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/claims/${claimId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            status,
+            responseMessage: actionMessage.trim(),
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update request.");
+      }
+
+      setReceivedClaims((previousClaims) =>
+        previousClaims.map((claim) =>
+          claim._id === claimId
+            ? {
+                ...claim,
+                status,
+                responseMessage: actionMessage.trim(),
+              }
+            : claim,
+        ),
+      );
+
+      setSentClaims((previousClaims) =>
+        previousClaims.map((claim) =>
+          claim._id === claimId
+            ? {
+                ...claim,
+                status,
+                responseMessage: actionMessage.trim(),
+              }
+            : claim,
+        ),
+      );
+
+      setActionModal(null);
+      setActionMessage("");
+
+      alert(`Request ${status.toLowerCase()} successfully!`);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setClaimActionLoading("");
+    }
+  };
+
+  // MARK ITEM AS RESOLVED
   const handleResolveItem = async (claim) => {
     const token = localStorage.getItem("token");
 
@@ -110,7 +201,23 @@ function Dashboard() {
 
       setItems((previousItems) =>
         previousItems.map((item) =>
-          item._id === claim.item._id ? { ...item, status: "Resolved" } : item,
+          item._id === claim.item._id
+            ? { ...item, status: "Resolved" }
+            : item,
+        ),
+      );
+
+      setReceivedClaims((previousClaims) =>
+        previousClaims.map((previousClaim) =>
+          previousClaim.item?._id === claim.item._id
+            ? {
+                ...previousClaim,
+                item: {
+                  ...previousClaim.item,
+                  status: "Resolved",
+                },
+              }
+            : previousClaim,
         ),
       );
 
@@ -120,66 +227,32 @@ function Dashboard() {
     }
   };
 
-  // 5. ACCEPT OR REJECT CLAIM REQUEST
-  const handleClaimAction = async (claimId, status) => {
-    const token = localStorage.getItem("token");
+  // DASHBOARD STATISTICS
+  const activeItems = items.filter(
+    (item) => item.status === "Active",
+  ).length;
 
-    setClaimActionLoading(claimId);
+  const lostItems = items.filter(
+    (item) => item.type === "Lost",
+  ).length;
 
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/claims/${claimId}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ status }),
-        },
-      );
+  const foundItems = items.filter(
+    (item) => item.type === "Found",
+  ).length;
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to update claim.");
-      }
-
-      setReceivedClaims((previousClaims) =>
-        previousClaims.map((claim) =>
-          claim._id === claimId ? { ...claim, status } : claim,
-        ),
-      );
-
-      alert(`Claim request ${status.toLowerCase()} successfully!`);
-    } catch (error) {
-      alert(error.message);
-    } finally {
-      setClaimActionLoading("");
-    }
-  };
-
-  // 6. CALCULATE DASHBOARD STATISTICS
-  const activeItems = items.filter((item) => item.status === "Active").length;
-
-  const lostItems = items.filter((item) => item.type === "Lost").length;
-
-  const foundItems = items.filter((item) => item.type === "Found").length;
-
-  // 7. FILTER STUDENT ITEMS
+  // FILTER ITEMS
   const filteredItems = items.filter((item) => {
     return filter === "All" || item.type === filter;
   });
 
-  // 8. HANDLE LOADING
   if (loading) {
     return <div className="auth-page">Loading Dashboard...</div>;
   }
 
-  // 9. STUDENT DASHBOARD UI
   return (
     <div className="dashboard-page">
-      {/* 10. DASHBOARD HEADER */}
+
+      {/* DASHBOARD HEADER */}
       <header className="dashboard-header">
         <Link to="/" className="auth-logo">
           <span>LF</span>
@@ -192,7 +265,8 @@ function Dashboard() {
       </header>
 
       <main className="dashboard-container">
-        {/* 11. WELCOME SECTION */}
+
+        {/* WELCOME SECTION */}
         <section className="dashboard-welcome">
           <div>
             <h1>Welcome, {user?.fullName}!</h1>
@@ -204,27 +278,19 @@ function Dashboard() {
           </Link>
         </section>
 
-        {/* 12. STUDENT PROFILE */}
+        {/* STUDENT PROFILE */}
         <section className="dashboard-profile">
           <h2>Student Information</h2>
 
           <div className="dashboard-profile-details">
-            <p>
-              <strong>Name:</strong> {user?.fullName}
-            </p>
-            <p>
-              <strong>Enrollment:</strong> {user?.enrollmentNumber}
-            </p>
-            <p>
-              <strong>Department:</strong> {user?.department}
-            </p>
-            <p>
-              <strong>Email:</strong> {user?.email}
-            </p>
+            <p><strong>Name:</strong> {user?.fullName}</p>
+            <p><strong>Enrollment:</strong> {user?.enrollmentNumber}</p>
+            <p><strong>Department:</strong> {user?.department}</p>
+            <p><strong>Email:</strong> {user?.email}</p>
           </div>
         </section>
 
-        {/* 13. REPORT STATISTICS */}
+        {/* REPORT STATISTICS */}
         <section className="dashboard-stats">
           <div className="dashboard-stat-card">
             <h3>Total Reports</h3>
@@ -247,7 +313,7 @@ function Dashboard() {
           </div>
         </section>
 
-        {/* 14. MY REPORTED ITEMS */}
+        {/* MY REPORTED ITEMS */}
         <section className="dashboard-items">
           <div className="dashboard-items-heading">
             <div>
@@ -258,7 +324,6 @@ function Dashboard() {
             <Link to="/items">Browse All Items →</Link>
           </div>
 
-          {/* 15. ITEM TYPE FILTER */}
           <div className="dashboard-filters">
             {["All", "Lost", "Found"].map((type) => (
               <button
@@ -271,15 +336,15 @@ function Dashboard() {
             ))}
           </div>
 
-          {/* 16. DISPLAY REPORTED ITEMS */}
           {filteredItems.length === 0 ? (
             <div className="dashboard-empty">
               <h3>No items found</h3>
               <p>
                 You have not reported any{" "}
-                {filter === "All" ? "items" : filter.toLowerCase() + " items"}.
+                {filter === "All"
+                  ? "items"
+                  : filter.toLowerCase() + " items"}.
               </p>
-
               <Link to="/report-item">Report an Item</Link>
             </div>
           ) : (
@@ -306,15 +371,17 @@ function Dashboard() {
                     </span>
 
                     <h3>{item.title}</h3>
-                    <p>
-                      {item.category} · {item.location}
-                    </p>
+                    <p>{item.category} · {item.location}</p>
                   </div>
 
                   <div className="dashboard-item-actions">
-                    <span className="dashboard-item-status">{item.status}</span>
+                    <span className="dashboard-item-status">
+                      {item.status}
+                    </span>
 
-                    <Link to={`/item/${item._id}`}>View Details</Link>
+                    <Link to={`/item/${item._id}`}>
+                      View Details
+                    </Link>
                   </div>
                 </article>
               ))}
@@ -322,12 +389,12 @@ function Dashboard() {
           )}
         </section>
 
-        {/* 17. RECEIVED CLAIM REQUESTS */}
+        {/* RECEIVED REQUESTS */}
         <section className="dashboard-claims">
           <div className="dashboard-claims-heading">
             <div>
-              <h2>Received Claim Requests</h2>
-              <p>Students who have claimed your found items.</p>
+              <h2>Received Requests</h2>
+              <p>Students who have responded to your reported items.</p>
             </div>
 
             <span className="claim-count">
@@ -337,8 +404,8 @@ function Dashboard() {
 
           {receivedClaims.length === 0 ? (
             <div className="dashboard-empty">
-              <h3>No claim requests yet</h3>
-              <p>Requests received for your found items will appear here.</p>
+              <h3>No requests yet</h3>
+              <p>Requests received for your items will appear here.</p>
             </div>
           ) : (
             <div className="dashboard-claim-list">
@@ -346,6 +413,10 @@ function Dashboard() {
                 <article className="dashboard-claim-card" key={claim._id}>
                   <div className="dashboard-claim-info">
                     <h3>{claim.item?.title || "Item"}</h3>
+
+                    <p>
+                      <strong>Request Type:</strong> {claim.requestType}
+                    </p>
 
                     <p>
                       <strong>Requested by:</strong>{" "}
@@ -363,7 +434,7 @@ function Dashboard() {
                     </p>
 
                     <p>
-                      <strong>Message:</strong> {claim.message}
+                      <strong>Student's Message:</strong> {claim.message}
                     </p>
 
                     <span
@@ -371,32 +442,41 @@ function Dashboard() {
                     >
                       {claim.status}
                     </span>
+
+                    {claim.responseMessage && (
+                      <p>
+                        <strong>Your Response:</strong>{" "}
+                        {claim.responseMessage}
+                      </p>
+                    )}
                   </div>
 
-                  {/* 18. ACCEPT AND REJECT PENDING REQUESTS */}
+                  {/* ACCEPT AND REJECT */}
                   {claim.status === "Pending" && (
                     <div className="dashboard-claim-actions">
                       <button
                         className="claim-accept-button"
                         disabled={claimActionLoading === claim._id}
-                        onClick={() => handleClaimAction(claim._id, "Accepted")}
+                        onClick={() =>
+                          openActionModal(claim._id, "Accepted")
+                        }
                       >
-                        {claimActionLoading === claim._id
-                          ? "Please wait..."
-                          : "Accept"}
+                        Accept
                       </button>
 
                       <button
                         className="claim-reject-button"
                         disabled={claimActionLoading === claim._id}
-                        onClick={() => handleClaimAction(claim._id, "Rejected")}
+                        onClick={() =>
+                          openActionModal(claim._id, "Rejected")
+                        }
                       >
                         Reject
                       </button>
                     </div>
                   )}
 
-                  {/* 19. MARK ACCEPTED ITEM AS RESOLVED */}
+                  {/* RESOLVE ACCEPTED ITEM */}
                   {claim.status === "Accepted" &&
                     claim.item?.status === "Active" && (
                       <div className="dashboard-claim-actions">
@@ -410,7 +490,9 @@ function Dashboard() {
                     )}
 
                   <Link
-                    to={claim.item?._id ? `/item/${claim.item._id}` : "/items"}
+                    to={claim.item?._id
+                      ? `/item/${claim.item._id}`
+                      : "/items"}
                     className="claim-view-link"
                   >
                     View Item
@@ -421,23 +503,27 @@ function Dashboard() {
           )}
         </section>
 
-        {/* 20. MY SENT CLAIM REQUESTS */}
+        {/* MY SENT REQUESTS */}
         <section className="dashboard-claims">
           <div className="dashboard-claims-heading">
             <div>
-              <h2>My Claim Requests</h2>
+              <h2>My Requests</h2>
               <p>Track the requests you have sent to other students.</p>
             </div>
 
-            <span className="claim-count">{sentClaims.length} Requests</span>
+            <span className="claim-count">
+              {sentClaims.length} Requests
+            </span>
           </div>
 
           {sentClaims.length === 0 ? (
             <div className="dashboard-empty">
-              <h3>No claims sent</h3>
-              <p>Your submitted claim requests will appear here.</p>
+              <h3>No requests sent</h3>
+              <p>Your submitted requests will appear here.</p>
 
-              <Link to="/items?type=Found">Browse Found Items</Link>
+              <Link to="/items?type=Found">
+                Browse Found Items
+              </Link>
             </div>
           ) : (
             <div className="dashboard-claim-list">
@@ -447,12 +533,16 @@ function Dashboard() {
                     <h3>{claim.item?.title || "Item"}</h3>
 
                     <p>
+                      <strong>Request Type:</strong> {claim.requestType}
+                    </p>
+
+                    <p>
                       <strong>Item Owner:</strong>{" "}
                       {claim.itemOwner?.fullName || "Student"}
                     </p>
 
                     <p>
-                      <strong>Message:</strong> {claim.message}
+                      <strong>Your Message:</strong> {claim.message}
                     </p>
 
                     <span
@@ -460,10 +550,23 @@ function Dashboard() {
                     >
                       {claim.status}
                     </span>
+
+                    {claim.responseMessage && (
+                      <p>
+                        <strong>Owner's Response:</strong>{" "}
+                        {claim.responseMessage}
+                      </p>
+                    )}
+
+                    {claim.item?.status === "Resolved" && (
+                      <p><strong>Item:</strong> Successfully Resolved</p>
+                    )}
                   </div>
 
                   <Link
-                    to={claim.item?._id ? `/item/${claim.item._id}` : "/items"}
+                    to={claim.item?._id
+                      ? `/item/${claim.item._id}`
+                      : "/items"}
                     className="claim-view-link"
                   >
                     View Item
@@ -474,6 +577,120 @@ function Dashboard() {
           )}
         </section>
       </main>
+
+      {/* ACCEPT / REJECT MESSAGE MODAL */}
+      {actionModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            zIndex: 1000,
+          }}
+          onClick={closeActionModal}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              width: "100%",
+              maxWidth: "480px",
+              padding: "25px",
+              borderRadius: "12px",
+              boxShadow: "0 10px 35px rgba(0,0,0,0.2)",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 style={{ marginTop: 0 }}>
+              {actionModal.status === "Accepted"
+                ? "Accept Request"
+                : "Reject Request"}
+            </h2>
+
+            <p style={{ color: "#666" }}>
+              Write a message for the student. This message will also be
+              sent to their registered email.
+            </p>
+
+            <textarea
+              value={actionMessage}
+              onChange={(event) => setActionMessage(event.target.value)}
+              placeholder={
+                actionModal.status === "Accepted"
+                  ? "Example: Your claim is accepted. Please contact me."
+                  : "Write the reason for rejecting this request..."
+              }
+              maxLength={500}
+              rows={5}
+              style={{
+                width: "100%",
+                boxSizing: "border-box",
+                padding: "12px",
+                border: "1px solid #d0d5dd",
+                borderRadius: "8px",
+                resize: "vertical",
+                fontFamily: "inherit",
+                fontSize: "14px",
+                marginTop: "10px",
+              }}
+            />
+
+            <p style={{ textAlign: "right", fontSize: "12px", color: "#777" }}>
+              {actionMessage.length}/500
+            </p>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                marginTop: "15px",
+              }}
+            >
+              <button
+                type="button"
+                onClick={closeActionModal}
+                disabled={!!claimActionLoading}
+                style={{
+                  padding: "10px 18px",
+                  border: "1px solid #ddd",
+                  borderRadius: "7px",
+                  background: "#fff",
+                  cursor: "pointer",
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClaimAction}
+                disabled={
+                  !!claimActionLoading || !actionMessage.trim()
+                }
+                className={
+                  actionModal.status === "Accepted"
+                    ? "claim-accept-button"
+                    : "claim-reject-button"
+                }
+                style={{
+                  padding: "10px 18px",
+                  border: "none",
+                  borderRadius: "7px",
+                  cursor: "pointer",
+                }}
+              >
+                {claimActionLoading
+                  ? "Please wait..."
+                  : `Confirm ${actionModal.status}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
