@@ -1,23 +1,22 @@
-
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { API_BASE_URL } from '../api';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../api";
 
 function Register() {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    enrollmentNumber: '',
-    department: '',
-    password: '',
-    confirmPassword: '',
+    fullName: "",
+    email: "",
+    enrollmentNumber: "",
+    department: "",
+    password: "",
+    confirmPassword: "",
   });
 
-  const [otp, setOtp] = useState('');
+  const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
 
@@ -31,15 +30,15 @@ function Register() {
   // SEND REGISTRATION OTP
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage('');
+    setMessage("");
 
     if (formData.password !== formData.confirmPassword) {
-      setMessage('Passwords do not match.');
+      setMessage("Passwords do not match.");
       return;
     }
 
     if (formData.password.length < 8) {
-      setMessage('Password must be at least 8 characters.');
+      setMessage("Password must be at least 8 characters.");
       return;
     }
 
@@ -49,9 +48,9 @@ function Register() {
       const response = await fetch(
         `${API_BASE_URL}/api/auth/register/send-otp`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             fullName: formData.fullName,
@@ -60,18 +59,17 @@ function Register() {
             department: formData.department,
             password: formData.password,
           }),
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to send OTP.');
+        throw new Error(data.message || "Failed to send OTP.");
       }
 
       setOtpSent(true);
-      setMessage('OTP sent successfully. Please check your email.');
-
+      setMessage("OTP sent successfully. Please check your email.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -82,10 +80,10 @@ function Register() {
   // VERIFY OTP
   const handleVerifyOTP = async (e) => {
     e.preventDefault();
-    setMessage('');
+    setMessage("");
 
     if (!/^\d{6}$/.test(otp)) {
-      setMessage('Please enter a valid 6-digit OTP.');
+      setMessage("Please enter a valid 6-digit OTP.");
       return;
     }
 
@@ -95,26 +93,25 @@ function Register() {
       const response = await fetch(
         `${API_BASE_URL}/api/auth/register/verify-otp`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             email: formData.email,
             otp,
           }),
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'OTP verification failed.');
+        throw new Error(data.message || "OTP verification failed.");
       }
 
-      alert('Email verified! Registration successful. Please login.');
-      navigate('/login');
-
+      alert("Email verified! Registration successful. Please login.");
+      navigate("/login");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -124,16 +121,16 @@ function Register() {
 
   // RESEND OTP
   const handleResendOTP = async () => {
-    setMessage('');
+    setMessage("");
     setResendLoading(true);
 
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/auth/register/send-otp`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             fullName: formData.fullName,
@@ -142,18 +139,17 @@ function Register() {
             department: formData.department,
             password: formData.password,
           }),
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to resend OTP.');
+        throw new Error(data.message || "Failed to resend OTP.");
       }
 
-      setOtp('');
-      setMessage('New OTP sent successfully.');
-
+      setOtp("");
+      setMessage("New OTP sent successfully.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -164,31 +160,24 @@ function Register() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-
         <Link to="/" className="auth-logo">
-          <span>LF</span> CampusFind
+          <img src="/campusfind-logo.png" alt="CampusFind Logo" />
+          CampusFind
         </Link>
 
         <div className="auth-heading">
-          <h1>
-            {otpSent ? 'Verify Your Email' : 'Create Student Account'}
-          </h1>
+          <h1>{otpSent ? "Verify Your Email" : "Create Student Account"}</h1>
           <p>
             {otpSent
               ? `Enter the 6-digit OTP sent to ${formData.email}`
-              : 'Join your campus Lost & Found community.'}
+              : "Join your campus Lost & Found community."}
           </p>
         </div>
 
-        {message && (
-          <div className="auth-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="auth-message">{message}</div>}
 
         {!otpSent ? (
           <form onSubmit={handleSubmit}>
-
             <div className="auth-field">
               <label>Full Name</label>
               <input
@@ -269,18 +258,12 @@ function Register() {
               />
             </div>
 
-            <button
-              type="submit"
-              className="auth-submit"
-              disabled={loading}
-            >
-              {loading ? 'Sending OTP...' : 'Send Verification OTP'}
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading ? "Sending OTP..." : "Send Verification OTP"}
             </button>
-
           </form>
         ) : (
           <form onSubmit={handleVerifyOTP}>
-
             <div className="auth-field">
               <label>Email Verification OTP</label>
               <input
@@ -290,18 +273,14 @@ function Register() {
                 placeholder="Enter 6-digit OTP"
                 value={otp}
                 onChange={(e) =>
-                  setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
+                  setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
                 required
               />
             </div>
 
-            <button
-              type="submit"
-              className="auth-submit"
-              disabled={loading}
-            >
-              {loading ? 'Verifying...' : 'Verify OTP & Create Account'}
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading ? "Verifying..." : "Verify OTP & Create Account"}
             </button>
 
             <button
@@ -309,42 +288,39 @@ function Register() {
               className="auth-submit"
               onClick={handleResendOTP}
               disabled={resendLoading || loading}
-              style={{ marginTop: '12px' }}
+              style={{ marginTop: "12px" }}
             >
-              {resendLoading ? 'Sending...' : 'Resend OTP'}
+              {resendLoading ? "Sending..." : "Resend OTP"}
             </button>
 
             <button
               type="button"
               onClick={() => {
                 setOtpSent(false);
-                setOtp('');
-                setMessage('');
+                setOtp("");
+                setMessage("");
               }}
               style={{
-                display: 'block',
-                margin: '16px auto 0',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'inherit'
+                display: "block",
+                margin: "16px auto 0",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "inherit",
               }}
             >
               ← Back to registration
             </button>
-
           </form>
         )}
 
         <p className="auth-switch">
-          Already have an account?{' '}
-          <Link to="/login">Login</Link>
+          Already have an account? <Link to="/login">Login</Link>
         </p>
 
         <Link to="/" className="back-home">
           ← Back to Home
         </Link>
-
       </div>
     </div>
   );

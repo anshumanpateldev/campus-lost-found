@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../api";
 
 function Items() {
-  // 1. MANAGE ITEMS AND FILTER STATE
   const [items, setItems] = useState([]);
 
   const [searchParams] = useSearchParams();
@@ -17,7 +16,7 @@ function Items() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
-  // 2. FETCH ITEMS FROM BACKEND
+  // Fetch items from backend
   useEffect(() => {
     const fetchItems = async () => {
       setLoading(true);
@@ -47,27 +46,18 @@ function Items() {
     fetchItems();
   }, [filter]);
 
-  // 3. ITEMS PAGE UI
   return (
     <div className="items-page">
-      <header className="items-header">
-        <Link to="/" className="auth-logo">
-          <span>LF</span>
-          Campus Lost & Found
-        </Link>
-
-        <Link to="/dashboard" className="items-dashboard-link">
-          My Dashboard
-        </Link>
-      </header>
-
       <main className="items-container">
+
         <section className="items-heading">
           <h1>Lost & Found Items</h1>
-          <p>Browse items reported by students of BUIT Bhopal.</p>
+          <p>
+            Browse items reported by students of BUIT Bhopal.
+          </p>
         </section>
 
-        {/* 4. LOST AND FOUND FILTERS */}
+        {/* Lost and Found Filters */}
         <div className="items-filters">
           {["All", "Lost", "Found"].map((type) => (
             <button
@@ -80,7 +70,7 @@ function Items() {
           ))}
         </div>
 
-        {/* 5. DISPLAY ITEMS */}
+        {/* Display Items */}
         {loading ? (
           <p className="items-message">Loading items...</p>
         ) : message ? (
@@ -91,6 +81,7 @@ function Items() {
           <div className="items-grid">
             {items.map((item) => (
               <article className="public-item-card" key={item._id}>
+
                 {item.image ? (
                   <img
                     src={item.image}
@@ -122,10 +113,12 @@ function Items() {
                     View Details →
                   </Link>
                 </div>
+
               </article>
             ))}
           </div>
         )}
+
       </main>
     </div>
   );

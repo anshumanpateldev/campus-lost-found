@@ -1,9 +1,9 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../api";
 
 function ItemDetails() {
-  // 1. MANAGE ITEM DETAILS
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -11,16 +11,17 @@ function ItemDetails() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
-  // 2. MANAGE CLAIM AND FOUND RESPONSE
   const [requestMessage, setRequestMessage] = useState("");
   const [requestLoading, setRequestLoading] = useState(false);
   const [requestFeedback, setRequestFeedback] = useState("");
 
-  // 3. FETCH SINGLE ITEM FROM BACKEND
+  // Fetch item details
   useEffect(() => {
     const fetchItem = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/items/${id}`);
+        const response = await fetch(
+          `${API_BASE_URL}/api/items/${id}`
+        );
 
         const data = await response.json();
 
@@ -39,11 +40,19 @@ function ItemDetails() {
     fetchItem();
   }, [id]);
 
-  // 4. CHECK LOGIN AND ITEM OWNER
+  // Login and owner check
   const token = localStorage.getItem("token");
   const isLoggedIn = Boolean(token);
 
-  const loggedInUser = JSON.parse(localStorage.getItem("user") || "null");
+  let loggedInUser = null;
+
+  try {
+    loggedInUser = JSON.parse(
+      localStorage.getItem("user") || "null"
+    );
+  } catch {
+    loggedInUser = null;
+  }
 
   const isOwner =
     loggedInUser &&
@@ -51,7 +60,7 @@ function ItemDetails() {
     String(loggedInUser._id || loggedInUser.id) ===
       String(item.reportedBy?._id || item.reportedBy);
 
-  // 5. SEND CLAIM OR FOUND RESPONSE
+  // Submit claim or found response
   const handleRequestSubmit = async (e) => {
     e.preventDefault();
 
@@ -65,24 +74,28 @@ function ItemDetails() {
       return;
     }
 
-    const requestType = item.type === "Found" ? "Claim" : "FoundResponse";
+    const requestType =
+      item.type === "Found" ? "Claim" : "FoundResponse";
 
     setRequestLoading(true);
     setRequestFeedback("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/claims`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          itemId: item._id,
-          message: requestMessage.trim(),
-          requestType,
-        }),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/api/claims`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            itemId: item._id,
+            message: requestMessage.trim(),
+            requestType,
+          }),
+        }
+      );
 
       const data = await response.json();
 
@@ -93,7 +106,7 @@ function ItemDetails() {
       setRequestFeedback(
         item.type === "Found"
           ? "Claim request sent successfully!"
-          : "Found response sent successfully!",
+          : "Found response sent successfully!"
       );
 
       setRequestMessage("");
@@ -104,23 +117,32 @@ function ItemDetails() {
     }
   };
 
-  // 6. HANDLE LOADING AND ERROR
+  // Loading state
   if (loading) {
-    return <div className="auth-page">Loading item details...</div>;
-  }
-
-  if (message || !item) {
     return (
-      <div className="auth-page">
-        <div className="auth-card">
-          <h2>{message || "Item not found."}</h2>
-          <Link to="/items">Back to Items</Link>
-        </div>
+      <div className="item-details-page">
+        <main className="item-details-container">
+          <p className="items-message">Loading item details...</p>
+        </main>
       </div>
     );
   }
 
-  // 7. DETERMINE REQUEST FORM CONTENT
+  // Error state
+  if (message || !item) {
+    return (
+      <div className="item-details-page">
+        <main className="item-details-container">
+          <div className="auth-card">
+            <h2>{message || "Item not found."}</h2>
+            <Link to="/items">Back to Items</Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Request form content
   const isFoundItem = item.type === "Found";
 
   const requestHeading = isFoundItem
@@ -139,65 +161,64 @@ function ItemDetails() {
     ? "Describe the item or provide details to verify your ownership..."
     : "Tell the owner where and how you found this item...";
 
-  // 8. ITEM DETAILS PAGE UI
   return (
     <div className="item-details-page">
-      {/* 9. ITEM DETAILS HEADER */}
-      <header className="items-header">
-        <Link to="/" className="auth-logo">
-          <span>LF</span>
-          CampusFind
-        </Link>
-
-        <Link to="/items" className="items-dashboard-link">
-          Browse Items
-        </Link>
-      </header>
-
       <main className="item-details-container">
+
         <Link to="/items" className="item-back-link">
           ← Back to All Items
         </Link>
 
         <div className="item-details-card">
-          {/* 10. ITEM IMAGE */}
-          {item.image ? (
-            <img
-              src={item.image}
-              alt={item.title}
-              className="item-details-image"
-            />
-          ) : (
-            <div className="item-details-placeholder">No Image Available</div>
-          )}
 
-          {/* 11. ITEM INFORMATION */}
+          {/* Item Image */}
+          <div className="item-details-image-wrapper">
+            {item.image ? (
+              <img
+                src={item.image}
+                alt={item.title}
+                className="item-details-image"
+              />
+            ) : (
+              <div className="item-details-placeholder">
+                No Image Available
+              </div>
+            )}
+          </div>
+
+          {/* Item Information */}
           <div className="item-details-content">
+
             <span className={`item-type-badge ${item.type.toLowerCase()}`}>
               {item.type}
             </span>
 
             <h1>{item.title}</h1>
 
-            <p className="item-details-description">{item.description}</p>
+            <p className="item-details-description">
+              {item.description}
+            </p>
 
             <div className="item-information">
               <p>
                 <strong>Category:</strong> {item.category}
               </p>
+
               <p>
                 <strong>Location:</strong> {item.location}
               </p>
+
               <p>
                 <strong>Date:</strong>{" "}
                 {new Date(item.itemDate).toLocaleDateString("en-IN")}
               </p>
+
               <p>
                 <strong>Status:</strong> {item.status}
               </p>
             </div>
 
-            {/* 12. DISPLAY ITEM REPORTER DETAILS */}
+            {/* Reporter Details */}
             <div className="item-reporter-section">
               <h2>Reported By</h2>
 
@@ -208,19 +229,24 @@ function ItemDetails() {
 
                 <div>
                   <h3>{item.reportedBy?.fullName || "Student"}</h3>
+
                   <p>
-                    {item.reportedBy?.department || "Department not available"}
+                    {item.reportedBy?.department ||
+                      "Department not available"}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* 13. DISPLAY RESOLUTION DETAILS */}
+            {/* Resolution Details */}
             {item.status === "Resolved" && item.resolutionDetails && (
               <div className="item-resolution-section">
+
                 <div className="resolution-heading">
                   <h2>Item Successfully Returned</h2>
-                  <span className="claim-status accepted">Resolved</span>
+                  <span className="claim-status accepted">
+                    Resolved
+                  </span>
                 </div>
 
                 <div className="resolution-person">
@@ -250,7 +276,7 @@ function ItemDetails() {
                   <p>
                     {item.resolutionDetails.resolvedAt
                       ? new Date(
-                          item.resolutionDetails.resolvedAt,
+                          item.resolutionDetails.resolvedAt
                         ).toLocaleDateString("en-IN")
                       : "Not available"}
                   </p>
@@ -262,12 +288,14 @@ function ItemDetails() {
                     <p>{item.resolutionDetails.note}</p>
                   </div>
                 )}
+
               </div>
             )}
 
-            {/* 14. CLAIM OR FOUND RESPONSE OPTION */}
+            {/* Claim or Found Response */}
             {item.status === "Active" && !isOwner && (
               <div className="claim-form-section">
+
                 {isLoggedIn ? (
                   <>
                     <h2>{requestHeading}</h2>
@@ -276,44 +304,58 @@ function ItemDetails() {
                     <form onSubmit={handleRequestSubmit}>
                       <textarea
                         value={requestMessage}
-                        onChange={(e) => setRequestMessage(e.target.value)}
+                        onChange={(e) =>
+                          setRequestMessage(e.target.value)
+                        }
                         placeholder={requestPlaceholder}
                         rows="4"
                         maxLength="500"
                         required
                       />
 
-                      <button type="submit" disabled={requestLoading}>
-                        {requestLoading ? "Sending..." : requestButtonText}
+                      <button
+                        type="submit"
+                        disabled={requestLoading}
+                      >
+                        {requestLoading
+                          ? "Sending..."
+                          : requestButtonText}
                       </button>
                     </form>
                   </>
                 ) : (
                   <>
                     <h2>{requestHeading}</h2>
+
                     <p>
-                      Please login to contact the student who reported this
-                      item.
+                      Please login to contact the student who reported this item.
                     </p>
 
-                    <button type="button" onClick={() => navigate("/login")}>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/login")}
+                    >
                       Login to Continue
                     </button>
                   </>
                 )}
 
                 {requestFeedback && (
-                  <p className="claim-feedback">{requestFeedback}</p>
+                  <p className="claim-feedback">
+                    {requestFeedback}
+                  </p>
                 )}
+
               </div>
             )}
 
-            {/* 15. ITEM OWNER MESSAGE */}
+            {/* Owner Message */}
             {isOwner && (
               <p className="claim-owner-message">
                 This item was reported by your account.
               </p>
             )}
+
           </div>
         </div>
       </main>

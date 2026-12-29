@@ -63,7 +63,7 @@ function Login() {
     <div className="auth-page">
       <div className="auth-card">
         <Link to="/" className="auth-logo">
-          <span>LF</span>
+          <img src="/campusfind-logo.png" alt="CampusFind Logo" />
           Campus Lost & Found
         </Link>
 
